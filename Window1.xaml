@@ -1,0 +1,11 @@
+﻿<Window x:Class="test_4_1IS.Window1"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Админ-панель" Height="500" Width="800" WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Label Content="Управление пользователями" HorizontalAlignment="Center" Margin="0,20,0,0" VerticalAlignment="Top" FontSize="18" FontWeight="Bold"/>
+        <DataGrid x:Name="dataGridUsers" HorizontalAlignment="Left" Margin="70,60,0,0" VerticalAlignment="Top" Width="650" Height="250"/>
+        <Button x:Name="btnGoToTrips" Content="Перейти к поездкам" HorizontalAlignment="Left" Margin="70,340,0,0" VerticalAlignment="Top" Width="200" Height="40" Click="btnGoToTrips_Click"/>
+        <Button x:Name="btnUnblock" Content="Разблокировать" HorizontalAlignment="Left" Margin="520,340,0,0" VerticalAlignment="Top" Width="200" Height="40" Click="btnUnblock_Click"/>
+    </Grid>
+</Window>
