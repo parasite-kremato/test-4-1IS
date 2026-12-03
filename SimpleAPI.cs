@@ -18,9 +18,9 @@ namespace test_4_1IS
             var cmd = c.CreateCommand(); // создание команды для отправки SQL 
             cmd.CommandText = @"
 create table if not exists users (id integer primary key, login text, role text);
-create table if not exists routes (id integer primary, city_from text, city_to text,distance text);
-insert or into users values (1, 'admin', 'admin'), (2, 'user', 'user');
-insert or into routes values (1, ' Москва', 'Казань'), (2, ' Москва', 'Санкт-Петербург'), (3, ' Москва', 'Кострома');
+create table if not exists routes (id integer primary key, city_from text, city_to text,distance text);
+insert or ignore users values (1, 'admin', 'admin'), (2, 'user', 'user');
+insert or ignore routes values (1, ' Москва', 'Казань', '2000'), (2, ' Москва', 'Санкт-Петербург', '820'), (3, ' Москва', 'Кострома', '1000');
 ";
             cmd.ExecuteNonQuery(); // выполнение скрипта
 
@@ -39,7 +39,7 @@ insert or into routes values (1, ' Москва', 'Казань'), (2, ' Мос�
                                                              // если users или routes зовет Q, в другом случае отдает заглушку
                     string json = p == "/users" ? Q("select * from users") : p == "/routes" ? Q("select * from routes") : "{\"message\":\"API работает\"}";
                     byte[] b = Encoding.UTF8.GetBytes(json); // перевод json в байты 
-                    ctx.Response.ContentType = "application/json; chsrset=utf-8"; // указание на это клиенту
+                    ctx.Response.ContentType = "application/json; charset=utf-8"; // указание на это клиенту
                     ctx.Response.OutputStream.Write(b, 0, b.Length); //запись байтов 
                     ctx.Response.Close(); //закрывает ответ. ожидание следующего запроса
                 }
@@ -47,7 +47,26 @@ insert or into routes values (1, ' Москва', 'Казань'), (2, ' Мос�
             });
         }
 
-        // 
+        // ЧТЕНИЕ БД и конвертация ее в JSON (запрос возвращает готовую json строку)
+        static string Q(string sql)
+        {
+            var rows = new List<Dictionary<string, object>>(); // создание списка, где каждый элемент - строка из базы в виде словаря
+            using var c = new SqliteConnection("Data Source=app.db"); //новое соединение
+            c.Open();
+            var cmd = c.CreateCommand();
+            cmd.CommandText = sql; // подставляется sql, который передался в метод
+            using var r = cmd.ExecuteReader(); // выполняется запрос и получается читатель строк
+
+            while (r.Read()) // читает базу, пока не закончится
+            {
+                var row = new Dictionary<string, object>(); // словарь для одной строки
+                // перебирает все колонки в текущей строке
+                for (int i = 0; i < r.FieldCount; i++)
+                    row[r.GetName(i)] = r.GetValue(i); // записывает в словарь
+                rows.Add(row); //добавление готовой строки в общий список
+            }
+            return JsonSerializer.Serialize(rows); // прекращение списка словарей в текст JSON и возвращение
+        }
 
     }
 }
