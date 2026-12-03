@@ -29,8 +29,6 @@ namespace test_4_1IS
                 Window2 tripsWindow = new Window2();
                 tripsWindow.Show();
 
-                // ВАЖНО: Здесь нужен Hide(), а не Close(), 
-                // иначе при закрытии Window1 возникнет ошибка
                 this.Hide();
             }
         }

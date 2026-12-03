@@ -1,56 +1,73 @@
-﻿using System;
+﻿using Microsoft.Data.Sqlite;
+using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace test_4_1IS
 {
-    public class SimpleAPI
+    public static class SimpleAPI
     {
-        public void Start()
+        public static void Start()
         {
-            // создание локального веб-сервера по порту 8080
-            HttpListener listener = new HttpListener();
+            // Блок 1: База данных
+            using var c = new SqliteConnection("Data Source=app.db");
+            c.Open();
+            var cmd = c.CreateCommand();
+            cmd.CommandText = @"
+                CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, login TEXT, role TEXT);
+                CREATE TABLE IF NOT EXISTS routes (id INTEGER PRIMARY KEY, city_from TEXT, city_to TEXT, distance INTEGER);
+                INSERT OR IGNORE INTO users VALUES (1,'admin','admin'),(2,'user','user');
+                INSERT OR IGNORE INTO routes VALUES (1,'Москва','Санкт-Петербург',710),
+                                                    (2,'Москва','Казань',820),
+                                                    (3,'Санкт-Петербург','Псков',290);";
+            cmd.ExecuteNonQuery();
+
+            // Блок 2: Сервер
+            var listener = new HttpListener();
             listener.Prefixes.Add("http://localhost:8080/");
             listener.Start();
-            Console.WriteLine("API запущено.");
 
+            // Блок 3: Обработка запросов
             Task.Run(() =>
             {
                 while (true)
                 {
-                    var context = listener.GetContext();
-                    var response = context.Response;
-                    string path = context.Request.Url.AbsolutePath;
-                    string json = "";
+                    var ctx = listener.GetContext();
+                    string p = ctx.Request.Url.AbsolutePath;
 
-                    // эндпоинт 1: список пользователей (пароли скрыты - обработка данных)
-                    if (path == "/users")
-                    {
-                        json = "[{\"id\":1,\"login\":\"admin\",\"role\":\"admin\"}," +
-                               "{\"id\":2,\"login\":\"user\",\"role\":\"user\"}]";
-                    }
-                    // эндпоинт 2: список маршрутов
-                    else if (path == "/routes")
-                    {
-                        json = "[{\"id\":1,\"from\":\"Москва\",\"to\":\"Санкт-Петербург\",\"distance\":710}," +
-                               "{\"id\":2,\"from\":\"Москва\",\"to\":\"Казань\",\"distance\":820}," +
-                               "{\"id\":3,\"from\":\"Санкт-Петербург\",\"to\":\"Псков\",\"distance\":290}]";
-                    }
-                    // эндпоинт 3: корень (главная)
-                    else
-                    {
-                        json = "{\"message\":\"API работает. Пути: /users, /routes\"}";
-                    }
+                    string json = p == "/users" ? Q("SELECT * FROM users")
+                                : p == "/routes" ? Q("SELECT * FROM routes")
+                                : "{\"message\":\"API работает\"}";
 
-                    // отправление ответа
-                    byte[] buffer = Encoding.UTF8.GetBytes(json);
-                    response.ContentType = "application/json";
-                    response.ContentLength64 = buffer.Length;
-                    response.OutputStream.Write(buffer, 0, buffer.Length);
-                    response.Close();
+                    byte[] b = Encoding.UTF8.GetBytes(json);
+                    ctx.Response.ContentType = "application/json; charset=utf-8"; // ВАЖНО: без этого будут кракозябры
+                    ctx.Response.OutputStream.Write(b, 0, b.Length);
+                    ctx.Response.Close();
                 }
             });
+        }
+
+        // Блок 4: Чтение и конвертация в JSON
+        static string Q(string sql)
+        {
+            var rows = new List<Dictionary<string, object>>();
+            using var c = new SqliteConnection("Data Source=app.db");
+            c.Open();
+            var cmd = c.CreateCommand();
+            cmd.CommandText = sql;
+
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var row = new Dictionary<string, object>();
+                for (int i = 0; i < r.FieldCount; i++)
+                    row[r.GetName(i)] = r.GetValue(i);
+                rows.Add(row);
+            }
+            return JsonSerializer.Serialize(rows);
         }
     }
 }
