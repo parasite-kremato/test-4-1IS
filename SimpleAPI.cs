@@ -24,5 +24,30 @@ insert or into routes values (1, ' Москва', 'Казань'), (2, ' Мос�
 ";
             cmd.ExecuteNonQuery(); // выполнение скрипта
 
+            // НАСТРОЙКА И ЗАПУСК СЕРВЕРА
+            var listener = new HttpListener(); // это приемник запросов
+            listener.Prefixes.Add("http://localhost:8080/");
+            listener.Start();
+
+            // ОБРАБОТКА ЗАПРОСОВ НА ФОНЕ. task.run выносит уикл в отдельный поток, чтобы не мешало
+            Task.Run(() =>
+            {
+                while (true)
+                { // бесконечный цикл, чтобы сервер  работал всегда
+                    var ctx = listener.GetContext(); // заморозка кода пока не пришлют запрос 
+                    string p = ctx.Request.Url.AbsolutePath; // достает путь из url 
+                                                             // если users или routes зовет Q, в другом случае отдает заглушку
+                    string json = p == "/users" ? Q("select * from users") : p == "/routes" ? Q("select * from routes") : "{\"message\":\"API работает\"}";
+                    byte[] b = Encoding.UTF8.GetBytes(json); // перевод json в байты 
+                    ctx.Response.ContentType = "application/json; chsrset=utf-8"; // указание на это клиенту
+                    ctx.Response.OutputStream.Write(b, 0, b.Length); //запись байтов 
+                    ctx.Response.Close(); //закрывает ответ. ожидание следующего запроса
+                }
+
+            });
+        }
+
+        // 
+
     }
 }
