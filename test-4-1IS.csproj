@@ -15,9 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="app.db">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
+    <Page Include="App.xaml" />
   </ItemGroup>
 
 </Project>

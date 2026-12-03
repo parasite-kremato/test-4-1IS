@@ -15,14 +15,22 @@ namespace test_4_1IS
             // ПОДГОТОВКА БАЗЫ ДАННЫХ. (using var автоматически закроет соединение после выхода из метода)
             using var c = new SqliteConnection("Data Source=app.db");
             c.Open(); // открытие соединения с файлом БД
-            var cmd = c.CreateCommand(); // создание команды для отправки SQL 
-            cmd.CommandText = @"
-create table if not exists users (id integer primary key, login text, role text);
-create table if not exists routes (id integer primary key, city_from text, city_to text,distance text);
-insert or ignore users values (1, 'admin', 'admin'), (2, 'user', 'user');
-insert or ignore routes values (1, ' Москва', 'Казань', '2000'), (2, ' Москва', 'Санкт-Петербург', '820'), (3, ' Москва', 'Кострома', '1000');
+                      // Создание таблиц по отдельности, чтобы SQLite не ругался
+            var cmdCreate1 = c.CreateCommand();
+            cmdCreate1.CommandText = "create table if not exists users (id integer primary key, login text, role text);";
+            cmdCreate1.ExecuteNonQuery();
+
+            var cmdCreate2 = c.CreateCommand();
+            cmdCreate2.CommandText = "create table if not exists routes (id integer primary key, city_from text, city_to text, distance integer);";
+            cmdCreate2.ExecuteNonQuery();
+
+            // Заполнение данными
+            var cmdInsert = c.CreateCommand();
+            cmdInsert.CommandText = @"
+    insert or ignore into users values (1, 'admin', 'admin'), (2, 'user', 'user');
+    insert or ignore into routes values (1, 'Москва', 'Казань', '2000'), (2, 'Москва', 'Санкт-Петербург', '820'), (3, 'Москва', 'Кострома', '1000');
 ";
-            cmd.ExecuteNonQuery(); // выполнение скрипта
+            cmdInsert.ExecuteNonQuery();
 
             // НАСТРОЙКА И ЗАПУСК СЕРВЕРА
             var listener = new HttpListener(); // это приемник запросов
